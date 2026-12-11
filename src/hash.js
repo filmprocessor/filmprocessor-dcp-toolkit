@@ -86,12 +86,12 @@ class StreamingSHA1 {
     const words = this.words;
     for (let i = 0; i < 16; i++) {
       const offset = i * 4;
-      words[i] = (
-        (block[offset] << 24) |
-        (block[offset + 1] << 16) |
-        (block[offset + 2] << 8) |
-        block[offset + 3]
-      ) >>> 0;
+      words[i] =
+        ((block[offset] << 24) |
+          (block[offset + 1] << 16) |
+          (block[offset + 2] << 8) |
+          block[offset + 3]) >>>
+        0;
     }
     for (let i = 16; i < 80; i++) {
       words[i] = this.rotateLeft(words[i - 3] ^ words[i - 8] ^ words[i - 14] ^ words[i - 16], 1);
@@ -107,7 +107,7 @@ class StreamingSHA1 {
       let f;
       let k;
       if (i < 20) {
-        f = ((b & c) | ((~b) & d)) >>> 0;
+        f = ((b & c) | (~b & d)) >>> 0;
         k = 0x5a827999;
       } else if (i < 40) {
         f = (b ^ c ^ d) >>> 0;

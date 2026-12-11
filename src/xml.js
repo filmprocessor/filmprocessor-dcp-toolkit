@@ -34,7 +34,9 @@ function numberOf(node, name) {
 function parseXml(text, expectedRoot, path) {
   const root = parseXmlTree(text, path);
   if (!root || localName(root) !== expectedRoot) {
-    throw new Error(`${path}: expected ${expectedRoot}, found ${localName(root) || 'empty document'}`);
+    throw new Error(
+      `${path}: expected ${expectedRoot}, found ${localName(root) || 'empty document'}`,
+    );
   }
   return { root };
 }
@@ -84,7 +86,10 @@ export function parsePackingList(text, path = 'PKL.xml') {
     id: textOf(asset, 'Id'),
     annotationText: textOf(asset, 'AnnotationText'),
     hash: textOf(asset, 'Hash').replace(/\s+/g, ''),
-    hashAlgorithm: firstDirect(asset, 'HashAlgorithm')?.attributes?.Algorithm || firstDirect(asset, 'Hash')?.attributes?.Algorithm || 'http://www.w3.org/2000/09/xmldsig#sha1',
+    hashAlgorithm:
+      firstDirect(asset, 'HashAlgorithm')?.attributes?.Algorithm ||
+      firstDirect(asset, 'Hash')?.attributes?.Algorithm ||
+      'http://www.w3.org/2000/09/xmldsig#sha1',
     hasHashElement: Boolean(firstDirect(asset, 'Hash')),
     size: numberOf(asset, 'Size'),
     type: textOf(asset, 'Type'),
@@ -109,7 +114,11 @@ export function parseCompositionPlaylist(text, path = 'CPL.xml') {
   const reels = directChildren(reelList, 'Reel').map((reel) => {
     const assetList = firstDirect(reel, 'AssetList');
     const assets = directChildren(assetList)
-      .filter((asset) => ['MainPicture', 'MainStereoscopicPicture', 'MainSound', 'MainSubtitle', 'AuxData'].includes(localName(asset)))
+      .filter((asset) =>
+        ['MainPicture', 'MainStereoscopicPicture', 'MainSound', 'MainSubtitle', 'AuxData'].includes(
+          localName(asset),
+        ),
+      )
       .map((asset) => ({
         kind: localName(asset),
         stereoscopic: localName(asset) === 'MainStereoscopicPicture',
@@ -143,44 +152,52 @@ export function parseCompositionPlaylist(text, path = 'CPL.xml') {
 }
 
 function parseXmlTree(text, path) {
-  if (typeof text !== 'string' || text.length > 8 * 1024 * 1024) throw new Error('XML must be a string of at most 8 Mi characters.');
-  if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new Error('DTD and entity declarations are unsupported.');
-  const root = {name:'#document',children:[],text:''};
+  if (typeof text !== 'string' || text.length > 8 * 1024 * 1024)
+    throw new Error('XML must be a string of at most 8 Mi characters.');
+  if (/<!DOCTYPE|<!ENTITY/i.test(text))
+    throw new Error('DTD and entity declarations are unsupported.');
+  const root = { name: '#document', children: [], text: '' };
   const stack = [root];
-  const tokens = /<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][\w:.-]*(?:\s+[A-Za-z_][\w:.-]*\s*=\s*(?:"[^"]*"|'[^']*'))*\s*\/?>|[^<]+/g;
+  const tokens =
+    /<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][\w:.-]*(?:\s+[A-Za-z_][\w:.-]*\s*=\s*(?:"[^"]*"|'[^']*'))*\s*\/?>|[^<]+/g;
   let at = 0;
   for (const match of text.matchAll(tokens)) {
     if (match.index !== at) throw new Error(`${path}: invalid XML markup`);
-    const token = match[0]; at += token.length;
+    const token = match[0];
+    at += token.length;
     if (token.startsWith('<!--') || token.startsWith('<?')) continue;
     if (token.startsWith('<![CDATA[')) {
       if (stack.length === 1) throw new Error(`${path}: text outside document element`);
-      stack.at(-1).text += token.slice(9,-3); continue;
+      stack.at(-1).text += token.slice(9, -3);
+      continue;
     }
     if (token.startsWith('</')) {
       if (stack.length < 2) throw new Error(`${path}: unexpected closing tag`);
-      const name = token.slice(2,-1).trim();
+      const name = token.slice(2, -1).trim();
       const node = stack.pop();
       if (name !== node.name) throw new Error(`${path}: mismatched closing tag`);
-      stack.at(-1).text += node.text; continue;
+      stack.at(-1).text += node.text;
+      continue;
     }
     if (token.startsWith('<')) {
       const name = /^<([\w:.-]+)/.exec(token)[1];
       const attributes = Object.create(null);
       for (const attr of token.matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
-        if (Object.hasOwn(attributes,attr[1])) throw new Error(`${path}: duplicate attribute`);
+        if (Object.hasOwn(attributes, attr[1])) throw new Error(`${path}: duplicate attribute`);
         attributes[attr[1]] = decodeXmlEntities(attr[2] ?? attr[3]);
       }
-      const node = {name,localName:name.split(':').pop(),children:[],text:'',attributes};
+      const node = { name, localName: name.split(':').pop(), children: [], text: '', attributes };
       stack.at(-1).children.push(node);
       if (!token.endsWith('/>')) stack.push(node);
       if (stack.length > 256) throw new Error(`${path}: XML nesting limit exceeded`);
       continue;
     }
-    if (stack.length === 1 && token.trim()) throw new Error(`${path}: text outside document element`);
+    if (stack.length === 1 && token.trim())
+      throw new Error(`${path}: text outside document element`);
     if (stack.length > 1) stack.at(-1).text += decodeXmlEntities(token);
   }
-  if (at !== text.length || stack.length !== 1 || root.children.length !== 1) throw new Error(`${path}: incomplete or multiple XML roots`);
+  if (at !== text.length || stack.length !== 1 || root.children.length !== 1)
+    throw new Error(`${path}: incomplete or multiple XML roots`);
   return root.children[0];
 }
 
@@ -197,12 +214,14 @@ function hasDescendant(node, name) {
 }
 
 function decodeXmlEntities(value) {
-  if (/&(?!(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-fA-F]+);)/.test(value)) throw new Error('Unsupported XML entity');
+  if (/&(?!(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-fA-F]+);)/.test(value))
+    throw new Error('Unsupported XML entity');
   return value.replace(/&([^;]+);/g, (_, name) => {
-    const named = {amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"};
-    if (Object.hasOwn(named,name)) return named[name];
-    const n = name.startsWith('#x') ? parseInt(name.slice(2),16) : parseInt(name.slice(1),10);
-    if (!Number.isInteger(n) || n < 1 || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff)) throw new Error('Invalid XML character');
+    const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+    if (Object.hasOwn(named, name)) return named[name];
+    const n = name.startsWith('#x') ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+    if (!Number.isInteger(n) || n < 1 || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff))
+      throw new Error('Invalid XML character');
     return String.fromCodePoint(n);
   });
 }

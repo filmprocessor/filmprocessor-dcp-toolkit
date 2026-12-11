@@ -27,6 +27,8 @@ Null match fields mean no comparison was possible; they do not mean success.
 `sha1Base64ForBlob(blob, {chunkBytes, signal, onProgress})` hashes incrementally.
 SHA-1 is included for existing DCP packing lists, not as a recommendation for
 new security protocols. Unsupported declared hash algorithms are rejected.
+`normalizeAssetPath(path)` returns the relative path with forward slashes and
+no empty or `.` segments; absolute, URL-like, empty and `..` paths throw.
 
 ## Raw JPEG 2000 structure
 
@@ -71,6 +73,13 @@ Run `npm test` and `node examples/inspect.js`. Tests use synthetic manifests,
 standard SHA-1 vectors and byte-level corruption, missing-file and malformed-XML
 cases, plus synthetic codestream framing, truncation, false markers and tile-boundary
 cases. Apache-2.0; see `LICENSE` and `NOTICE`.
+
+## Development
+
+Run `npm ci`, then `npm run lint`, `npm run format:check` and `npm test`.
+`npm run format` applies the Prettier style. Type definitions sit beside the
+sources in `src/*.d.ts`, and `test/types.test.js` checks that they declare
+every export.
 
 ## Licence history
 
